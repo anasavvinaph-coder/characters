@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Movie Character Sort (Photos)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Oswald:wght@500&family=Cinzel:wght@700&family=Benguiat&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Theme Colors */
+            --sw-bg: #FFE81F; --sw-text: #000; /* Star Wars (Yellow) */
+            --st-bg: #C62828; --st-text: #fff; /* Stranger Things (Red) */
+            --ha-bg: #1B5E20; --ha-text: #fff; /* Home Alone (Green/Xmas) */
+            --hp-bg: #740001; --hp-text: #D3A625; /* Harry Potter (Gryffindor) */
+            
+            --bg-app: #212121;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: #121212;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            max-height: 900px;
+            background-color: #1c1c1c;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            padding: 10px 20px;
+            background: #263238;
+            border-bottom: 2px solid #37474F;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            height: 65px;
+            flex-shrink: 0;
+        }
+
+        .stat-box { display: flex; flex-direction: column; align-items: center; }
+        .stat-label { font-size: 0.75rem; color: #B0BEC5; font-weight: 800; text-transform: uppercase; }
+        .stat-value { font-size: 1.5rem; color: #fff; font-weight: 900; line-height: 1; }
+
+        /* --- GAME AREA --- */
+        #game-area {
+            flex-grow: 1;
+            position: relative;
+            background: #212121;
+            /* Star pattern background */
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            overflow: hidden;
+        }
+
+        /* Falling Photo Card (NO NAME) */
+        #falling-item {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 220px;
+            height: 280px; /* Portrait ratio */
+            padding: 8px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            z-index: 5;
+            /* Rotation animation added in JS */
+        }
+
+        #char-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Crop photo to fill box perfectly */
+            border-radius: 8px;
+            background: #333; /* Loading bg */
+            display: block;
+        }
+
+        /* --- CONTROLS --- */
+        .control-bar {
+            padding: 10px;
+            background: #263238;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-shrink: 0;
+            border-top: 2px solid #37474F;
+        }
+
+        .btn-3d {
+            border: none;
+            outline: none;
+            cursor: pointer;
+            border-radius: 10px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 900;
+            color: white;
+            transition: transform 0.1s;
+            position: relative;
+            user-select: none;
+        }
+
+        .btn-control {
+            padding: 10px 0;
+            font-size: 0.9rem;
+            width: 120px;
+            text-transform: uppercase;
+        }
+
+        .btn-pause { background-color: #FFB74D; color: #333; box-shadow: 0 4px 0 #F57C00; }
+        .btn-stop { background-color: #E57373; box-shadow: 0 4px 0 #D32F2F; }
+        
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: none !important;
+        }
+
+        /* --- BINS GRID (2x2) --- */
+        #bins-grid {
+            padding: 15px;
+            background: #263238;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding-bottom: 30px;
+            flex-shrink: 0;
+        }
+
+        .bin-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 90px;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: 5px;
+        }
+
+        .bin-label { 
+            font-size: 1.1rem; 
+            text-transform: uppercase; 
+            z-index: 2; 
+            letter-spacing: 0.5px;
+            line-height: 1.1;
+        }
+        
+        /* Category Styles */
+        .b-sw { 
+            background: var(--sw-bg); 
+            color: var(--sw-text);
+            font-family: 'Oswald', sans-serif;
+            box-shadow: 0 6px 0 #F57F17;
+        }
+        .b-st { 
+            background: transparent;
+            color: var(--st-text);
+            font-family: 'Benguiat', serif;
+            border: 2px solid #FF1744;
+            box-shadow: 0 0 10px #FF1744, inset 0 0 10px #FF1744;
+            text-shadow: 0 0 5px black;
+        }
+        .b-ha { 
+            background: var(--ha-bg); 
+            color: var(--ha-text);
+            font-weight: bold;
+            box-shadow: 0 6px 0 #003300;
+        }
+        .b-hp { 
+            background: var(--hp-bg); 
+            color: var(--hp-text);
+            font-family: 'Cinzel', serif;
+            box-shadow: 0 6px 0 #4a0000;
+        }
+
+        /* --- OVERLAYS --- */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(18, 18, 18, 0.98);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            color: white;
+        }
+        
+        .hidden { display: none !important; }
+
+        h1 { font-size: 2.5rem; margin-bottom: 5px; line-height: 1.1; }
+        p { color: #B0BEC5; font-size: 1.1rem; font-weight: 700; }
+
+        .speed-selector {
+            display: flex;
+            gap: 8px;
+            margin: 20px 0 30px 0;
+            background: #37474F;
+            padding: 5px;
+            border-radius: 14px;
+        }
+        .speed-btn {
+            padding: 12px 20px;
+            color: #CFD8DC;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .speed-btn.selected {
+            background: white;
+            color: #263238;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .btn-menu {
+            width: 220px;
+            height: 65px;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-big-start { background: #00E676; color:#000; box-shadow: 0 6px 0 #00A854; }
+        .btn-menu-resume { background: #FFB74D; color:#000; box-shadow: 0 6px 0 #F57C00; }
+        .btn-menu-exit { background: #E57373; box-shadow: 0 6px 0 #D32F2F; }
+
+        .pause-score-box {
+            background: #263238;
+            padding: 20px 40px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 2px solid #455A64;
+        }
+        .pause-score-label { font-size: 1rem; color: #B0BEC5; text-transform: uppercase; margin-bottom: 5px; display: block;}
+        .pause-score-number { font-size: 3.5rem; color: #00E676; font-weight: 900; line-height: 1; display: block;}
+
+        .feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- HEADER -->
+    <header>
+        <div class="stat-box">
+            <span class="stat-label">Time</span>
+            <span class="stat-value" id="time-display">60</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" style="color:#00E676" id="score-display">0</span>
+        </div>
+    </header>
+
+    <!-- GAME AREA -->
+    <div id="game-area">
+        <div id="feedback-layer" class="feedback-overlay"></div>
+        <!-- Falling Photo Card (NO TEXT) -->
+        <div id="falling-item">
+            <img id="char-img" src="" alt="?">
+        </div>
+    </div>
+
+    <!-- CONTROL BAR -->
+    <div class="control-bar">
+        <button class="btn-3d btn-control btn-pause" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn-3d btn-control btn-stop" onclick="stopGame()">⏹ Stop</button>
+    </div>
+
+    <!-- MOVIE BINS -->
+    <div id="bins-grid">
+        <button class="btn-3d bin-btn b-sw" onclick="handleSort('sw')">
+            <span class="bin-label">Star<br>Wars</span>
+        </button>
+        <button class="btn-3d bin-btn b-st" onclick="handleSort('st')">
+            <span class="bin-label">Stranger<br>Things</span>
+        </button>
+        <button class="btn-3d bin-btn b-ha" onclick="handleSort('ha')">
+            <span class="bin-label">Home<br>Alone</span>
+        </button>
+        <button class="btn-3d bin-btn b-hp" onclick="handleSort('hp')">
+            <span class="bin-label">Harry<br>Potter</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="overlay">
+        <div style="font-size: 4rem; margin-bottom: 10px;">🍿</div>
+        <h1>Movie Sort</h1>
+        <p>Sort the Characters!</p>
+        
+        <div class="speed-selector">
+            <div class="speed-btn selected" onclick="selectSpeed(1, this)">Slow</div>
+            <div class="speed-btn" onclick="selectSpeed(2, this)">Normal</div>
+            <div class="speed-btn" onclick="selectSpeed(3, this)">Fast</div>
+        </div>
+
+        <button class="btn-3d btn-menu btn-big-start" onclick="startGame()">PLAY</button>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="overlay hidden">
+        <h1>Paused ⏸</h1>
+        
+        <div class="pause-score-box">
+            <span class="pause-score-label">Current Score</span>
+            <span class="pause-score-number" id="pause-score-val">0</span>
+        </div>
+        
+        <button class="btn-3d btn-menu btn-menu-resume" onclick="togglePause()">Resume</button>
+        <button class="btn-3d btn-menu btn-menu-exit" onclick="stopGame()">Exit</button>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="game-over-screen" class="overlay hidden">
+        <h1 style="color:#00E676">Time's Up!</h1>
+        <div style="font-size: 5rem; margin: 10px 0;" id="final-emoji">🏆</div>
+        <h2>Score: <span id="final-score">0</span></h2>
+        <p id="final-msg">Good job!</p>
+        <br>
+        <button class="btn-3d btn-menu btn-big-start" onclick="resetToMenu()">Menu</button>
+    </div>
+
+</div>
+
+<script>
+    /* 
+       --- AUTO-PHOTO GENERATOR ---
+       Я использую публичный поиск картинок, чтобы загрузить РЕАЛЬНЫЕ фото героев.
+       Если интернет отключен, картинки не загрузятся.
+    */
+    function getPhoto(name, show) {
+        // Используем Bing Image Tumbnail API для поиска по имени
+        // Добавляем название фильма к поиску для точности
+        const query = encodeURIComponent(`${name} ${show} character face`);
+        return `https://tse2.mm.bing.net/th?q=${query}&w=300&h=400&c=7&rs=1&p=0`;
+    }
+
+    const CHARACTERS = [
+        // --- STAR WARS (sw) ---
+        { n: "Luke Skywalker", t: "sw", show: "Star Wars" },
+        { n: "Darth Vader", t: "sw", show: "Star Wars" },
+        { n: "Princess Leia", t: "sw", show: "Star Wars" },
+        { n: "Han Solo", t: "sw", show: "Star Wars" },
+        { n: "Chewbacca", t: "sw", show: "Star Wars" },
+        { n: "Yoda", t: "sw", show: "Star Wars" },
+        { n: "R2-D2", t: "sw", show: "Star Wars" },
+        { n: "C-3PO", t: "sw", show: "Star Wars" },
+        { n: "Obi-Wan Kenobi", t: "sw", show: "Star Wars" },
+        { n: "Stormtrooper", t: "sw", show: "Star Wars" },
+        { n: "The Mandalorian", t: "sw", show: "Star Wars" },
+        { n: "Grogu", t: "sw", show: "Star Wars" },
+        { n: "Rey Skywalker", t: "sw", show: "Star Wars" },
+        { n: "Kylo Ren", t: "sw", show: "Star Wars" },
+        { n: "Darth Maul", t: "sw", show: "Star Wars" },
+        { n: "BB-8", t: "sw", show: "Star Wars" },
+
+        // --- STRANGER THINGS (st) ---
+        { n: "Eleven", t: "st", show: "Stranger Things" },
+        { n: "Mike Wheeler", t: "st", show: "Stranger Things" },
+        { n: "Dustin Henderson", t: "st", show: "Stranger Things" },
+        { n: "Lucas Sinclair", t: "st", show: "Stranger Things" },
+        { n: "Will Byers", t: "st", show: "Stranger Things" },
+        { n: "Max Mayfield", t: "st", show: "Stranger Things" },
+        { n: "Jim Hopper", t: "st", show: "Stranger Things" },
+        { n: "Joyce Byers", t: "st", show: "Stranger Things" },
+        { n: "Steve Harrington", t: "st", show: "Stranger Things" },
+        { n: "Nancy Wheeler", t: "st", show: "Stranger Things" },
+        { n: "Robin Buckley", t: "st", show: "Stranger Things" },
+        { n: "Eddie Munson", t: "st", show: "Stranger Things" },
+        { n: "Demogorgon", t: "st", show: "Stranger Things" },
+        { n: "Vecna", t: "st", show: "Stranger Things" },
+
+        // --- HOME ALONE (ha) ---
+        { n: "Kevin McCallister", t: "ha", show: "Home Alone movie" },
+        { n: "Harry Bandit", t: "ha", show: "Home Alone movie" },
+        { n: "Marv Bandit", t: "ha", show: "Home Alone movie" },
+        { n: "Kate McCallister", t: "ha", show: "Home Alone movie" },
+        { n: "Buzz McCallister", t: "ha", show: "Home Alone movie" },
+        { n: "Uncle Frank", t: "ha", show: "Home Alone movie" },
+        { n: "Fuller McCallister", t: "ha", show: "Home Alone movie" },
+        { n: "Old Man Marley", t: "ha", show: "Home Alone movie" },
+        { n: "Pigeon Lady", t: "ha", show: "Home Alone 2" },
+        { n: "Harry and Marv", t: "ha", show: "Home Alone movie" },
+
+        // --- HARRY POTTER (hp) ---
+        { n: "Harry Potter", t: "hp", show: "Harry Potter" },
+        { n: "Hermione Granger", t: "hp", show: "Harry Potter" },
+        { n: "Ron Weasley", t: "hp", show: "Harry Potter" },
+        { n: "Albus Dumbledore", t: "hp", show: "Harry Potter" },
+        { n: "Severus Snape", t: "hp", show: "Harry Potter" },
+        { n: "Draco Malfoy", t: "hp", show: "Harry Potter" },
+        { n: "Rubeus Hagrid", t: "hp", show: "Harry Potter" },
+        { n: "Dobby", t: "hp", show: "Harry Potter" },
+        { n: "Lord Voldemort", t: "hp", show: "Harry Potter" },
+        { n: "Sirius Black", t: "hp", show: "Harry Potter" },
+        { n: "Luna Lovegood", t: "hp", show: "Harry Potter" },
+        { n: "Neville Longbottom", t: "hp", show: "Harry Potter" },
+        { n: "Minerva McGonagall", t: "hp", show: "Harry Potter" },
+        { n: "Bellatrix Lestrange", t: "hp", show: "Harry Potter" },
+        { n: "Ginny Weasley", t: "hp", show: "Harry Potter" }
+    ];
+
+    /* --- STATE --- */
+    let gameItems = [];
+    let score = 0;
+    let timeLeft = 60;
+    let speedSetting = 1; 
+    let currentSpeed = 1.5; 
+    let isRunning = false;
+    let isPaused = false;
+    
+    let loopId;
+    let timerId;
+    let currentItem = null;
+    let itemY = -400;
+    
+    /* --- DOM --- */
+    const uiTime = document.getElementById('time-display');
+    const uiScore = document.getElementById('score-display');
+    const pauseScore = document.getElementById('pause-score-val');
+    
+    const elItem = document.getElementById('falling-item');
+    const elImg = document.getElementById('char-img');
+    const elGameArea = document.getElementById('game-area');
+    const elFeedback = document.getElementById('feedback-layer');
+    
+    const screenStart = document.getElementById('start-screen');
+    const screenPause = document.getElementById('pause-screen');
+    const screenOver = document.getElementById('game-over-screen');
+
+    /* --- LOGIC --- */
+    function selectSpeed(lvl, btn) {
+        speedSetting = lvl;
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+    }
+
+    function generateQueue() {
+        gameItems = [];
+        for(let i=0; i<1000; i++) {
+            const r = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+            gameItems.push(r);
+        }
+    }
+
+    function startGame() {
+        screenStart.classList.add('hidden');
+        screenOver.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        
+        score = 0;
+        timeLeft = 60;
+        isRunning = true;
+        isPaused = false;
+        
+        if(speedSetting === 1) currentSpeed = 1.5; 
+        else if(speedSetting === 2) currentSpeed = 4.0; 
+        else currentSpeed = 8.0; 
+
+        uiScore.textContent = "0";
+        uiTime.textContent = "60";
+        
+        generateQueue();
+        spawnItem();
+        
+        timerId = setInterval(() => {
+            if(!isPaused) {
+                timeLeft--;
+                uiTime.textContent = timeLeft;
+                if(timeLeft <= 0) gameOver();
+            }
+        }, 1000);
+
+        cancelAnimationFrame(loopId);
+        loop();
+    }
+
+    function togglePause() {
+        if(!isRunning) return;
+        isPaused = !isPaused;
+        
+        if(isPaused) {
+            pauseScore.textContent = score;
+            screenPause.classList.remove('hidden');
+        } else {
+            screenPause.classList.add('hidden');
+            loop(); 
+        }
+    }
+
+    function stopGame() {
+        if(isRunning) gameOver();
+    }
+
+    function resetToMenu() {
+        screenOver.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        screenStart.classList.remove('hidden');
+    }
+
+    function spawnItem() {
+        if(gameItems.length === 0) { gameOver(); return; }
+        
+        currentItem = gameItems.pop();
+        
+        // Генерируем ссылку на фото
+        elImg.src = getPhoto(currentItem.n, currentItem.show);
+        
+        // Слегка поворачиваем карточку для реалистичности
+        const randomRot = (Math.random() * 10) - 5; 
+        elItem.style.transform = `translateX(-50%) rotate(${randomRot}deg)`;
+        
+        itemY = -400; // Начинаем выше, так как карточка большая
+        elItem.style.top = itemY + 'px';
+    }
+
+    function loop() {
+        if(!isRunning) return;
+        if(isPaused) return;
+
+        itemY += currentSpeed;
+        elItem.style.top = itemY + 'px';
+
+        const limit = elGameArea.clientHeight;
+        if(itemY > limit) {
+            flash(false);
+            spawnItem();
+        }
+
+        loopId = requestAnimationFrame(loop);
+    }
+
+    function handleSort(binType) {
+        if(!isRunning || isPaused || !currentItem) return;
+
+        if(currentItem.t === binType) {
+            score++;
+            uiScore.textContent = score;
+            flash(true);
+        } else {
+            flash(false);
+        }
+        spawnItem();
+    }
+
+    function flash(isGood) {
+        elFeedback.style.backgroundColor = isGood ? 'rgba(0, 230, 118, 0.3)' : 'rgba(255, 23, 68, 0.3)';
+        elFeedback.style.opacity = 1;
+        setTimeout(() => {
+            elFeedback.style.opacity = 0;
+        }, 200);
+    }
+
+    function gameOver() {
+        isRunning = false;
+        clearInterval(timerId);
+        cancelAnimationFrame(loopId);
+
+        document.getElementById('final-score').textContent = score;
+        
+        const msg = document.getElementById('final-msg');
+        const emo = document.getElementById('final-emoji');
+        
+        if(score > 30) { msg.textContent = "Movie Legend!"; emo.textContent = "🌟"; }
+        else if(score > 10) { msg.textContent = "Great fan!"; emo.textContent = "🍿"; }
+        else { msg.textContent = "Watch more movies!"; emo.textContent = "📺"; }
+
+        screenOver.classList.remove('hidden');
+        screenPause.classList.add('hidden');
+    }
+</script>
+</body>
+</html>
